@@ -9,7 +9,8 @@ decision tables.
 
 ---
 
-## <span style="color:hsl(141,80%,58%)">Table of contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(141,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
 1. 🔀 [What is a workflow engine?](#1-what-is-a-workflow-engine)
 2. 🔀 [BPMN 2.0 in five minutes](#2-bpmn-20-in-five-minutes)
@@ -28,7 +29,7 @@ decision tables.
 ---
 
 <a id="1-what-is-a-workflow-engine"></a>
-## <span style="color:hsl(278,80%,58%)">1. 🔀 What is a workflow engine?</span>
+## <span style="color:hsl(278,80%,58%)">1. 🔀 <a name="h-01-what-is-a-workflow-engine"><img src="images/icons/heading/README/01-what-is-a-workflow-engine.svg" height="36" align="middle" alt="What is a workflow engine?"></a></span>
 
 Long-running business processes — a leave request, a loan approval, an order fulfilment —
 span hours to months, mix automated steps with human decisions, and must survive restarts.
@@ -56,7 +57,7 @@ flowchart LR
 ```
 
 <a id="2-bpmn-20-in-five-minutes"></a>
-## <span style="color:hsl(56,80%,50%)">2. 🔀 BPMN 2.0 in five minutes</span>
+## <span style="color:hsl(56,80%,50%)">2. 🔀 <a name="h-02-bpmn-2-0-in-five-minutes"><img src="images/icons/heading/README/02-bpmn-2-0-in-five-minutes.svg" height="36" align="middle" alt="BPMN 2.0 in five minutes"></a></span>
 
 BPMN 2.0 is an ISO-standard graphical notation **and** execution semantics — the XML behind
 the diagram is what the engine runs. Element families this repo covers:
@@ -100,7 +101,7 @@ The **event-based gateway** is different again: it routes on *whichever event fi
 (e.g. reply message vs 10-minute timer) — a race, not a condition.
 
 <a id="3-camunda-7-architecture"></a>
-## <span style="color:hsl(193,80%,58%)">3. 🔀 Camunda 7 architecture</span>
+## <span style="color:hsl(193,80%,58%)">3. 🔀 <a name="h-03-camunda-7-architecture"><img src="images/icons/heading/README/03-camunda-7-architecture.svg" height="36" align="middle" alt="Camunda 7 architecture"></a></span>
 
 Camunda 7 is an **embedded engine**: it runs inside this Spring Boot app's JVM and stores
 all state in a relational database (MySQL here).
@@ -129,7 +130,7 @@ Key pieces:
 </ul>
 
 <a id="4-camunda-7-vs-camunda-8-zeebe"></a>
-## <span style="color:hsl(331,80%,58%)">4. 🔀 Camunda 7 vs Camunda 8 (Zeebe)</span>
+## <span style="color:hsl(331,80%,58%)">4. 🔀 <a name="h-04-camunda-7-vs-camunda-8-zeebe"><img src="images/icons/heading/README/04-camunda-7-vs-camunda-8-zeebe.svg" height="36" align="middle" alt="Camunda 7 vs Camunda 8 (Zeebe)"></a></span>
 
 ([Pretius comparison](https://pretius.com/blog/camunda-7-vs-camunda-8), [Camunda docs: conceptual differences](https://docs.camunda.io/docs/guides/migrating-from-camunda-7/conceptual-differences/), [Altkom 2026 view](https://www.altkomsoftware.com/blog/camunda-7-vs-camunda-8-in-2026/))
 
@@ -148,7 +149,7 @@ The migration is not an upgrade — process models mostly carry over, but every 
 becomes a worker and every transactional assumption must be re-examined.
 
 <a id="5-process-models-in-this-repo"></a>
-## <span style="color:hsl(108,80%,58%)">5. 🤖 Process models in this repo</span>
+## <span style="color:hsl(108,80%,58%)">5. 🤖 <a name="h-05-process-models-in-this-repo"><img src="images/icons/heading/README/05-process-models-in-this-repo.svg" height="36" align="middle" alt="Process models in this repo"></a></span>
 
 `src/main/resources/`:
 
@@ -183,7 +184,7 @@ flowchart LR
 ```
 
 <a id="6-java-delegates-listeners--async-continuations"></a>
-## <span style="color:hsl(246,80%,58%)">6. 🧵 Java delegates, listeners & async continuations</span>
+## <span style="color:hsl(246,80%,58%)">6. 🧵 <a name="h-06-java-delegates-listeners-async-continuations"><img src="images/icons/heading/README/06-java-delegates-listeners-async-continuations.svg" height="36" align="middle" alt="Java delegates, listeners &amp; async continuations"></a></span>
 
 | Class                                                                | Role                                                   |
 |----------------------------------------------------------------------|--------------------------------------------------------|
@@ -197,7 +198,7 @@ from long work, creates a retry boundary, and is where incidents appear when ret
 exhausted.
 
 <a id="7-running-the-project"></a>
-## <span style="color:hsl(23,80%,58%)">7. 🚀 Running the project</span>
+## <span style="color:hsl(23,80%,58%)">7. 🚀 <a name="h-07-running-the-project"><img src="images/icons/heading/README/07-running-the-project.svg" height="36" align="middle" alt="Running the project"></a></span>
 
 Prereqs: Java 27, Maven, MySQL on `localhost:3306` (`root`/`password` — the schema
 `camunda` auto-creates). `docker compose up -d mysql` starts one (MySQL 8.4).
@@ -242,7 +243,7 @@ Tests: `mvn verify` (H2 only, no MySQL needed):
 </ul>
 
 <a id="8-the-camunda-webapps"></a>
-## <span style="color:hsl(161,80%,58%)">8. 🔀 The Camunda webapps</span>
+## <span style="color:hsl(161,80%,58%)">8. 🔀 <a name="h-08-the-camunda-webapps"><img src="images/icons/heading/README/08-the-camunda-webapps.svg" height="36" align="middle" alt="The Camunda webapps"></a></span>
 
 <ul>
 
@@ -256,7 +257,7 @@ Cockpit on the history tables is the killer feature of C7 for debugging: click a
 instance and see the exact path the token took.
 
 <a id="9-dmn-decision-tables"></a>
-## <span style="color:hsl(298,80%,58%)">9. 🔹 DMN decision tables</span>
+## <span style="color:hsl(298,80%,58%)">9. 🔹 <a name="h-09-dmn-decision-tables"><img src="images/icons/heading/README/09-dmn-decision-tables.svg" height="36" align="middle" alt="DMN decision tables"></a></span>
 
 **DMN** is the companion standard to BPMN: decision tables evaluate business rules (hit
 policies, FEEL expressions) and are invoked from BPMN via a business-rule task. Rules change
@@ -275,7 +276,7 @@ since Nashorn was removed in Java 15: a `scriptFormat="js"` task fails at runtim
 is on the classpath.
 
 <a id="10-best-practices--gotchas"></a>
-## <span style="color:hsl(76,80%,58%)">10. ⚠️ Best practices & gotchas</span>
+## <span style="color:hsl(76,80%,58%)">10. ⚠️ <a name="h-10-best-practices-gotchas"><img src="images/icons/heading/README/10-best-practices-gotchas.svg" height="36" align="middle" alt="Best practices &amp; gotchas"></a></span>
 
 | Practice                                                  | Why                                                                                    |
 |-----------------------------------------------------------|----------------------------------------------------------------------------------------|
@@ -288,7 +289,7 @@ is on the classpath.
 | Don't put big payloads in process variables               | They serialize into the DB per step; store a reference instead                         |
 
 <a id="11-camunda-8-module-camunda-8"></a>
-## <span style="color:hsl(213,80%,58%)">11. 🚀 Camunda 8 module (`camunda-8/`)</span>
+## <span style="color:hsl(213,80%,58%)">11. 🚀 <a name="h-11-camunda-8-module-camunda-8"><img src="images/icons/heading/README/11-camunda-8-module-camunda-8.svg" height="36" align="middle" alt="Camunda 8 module (camunda-8/)"></a></span>
 
 A self-contained sibling project — separate `pom.xml`, own `mvn` lifecycle — so the C7 app
 above keeps building unmodified. Same order-approval idea, rebuilt on the Camunda 8
@@ -328,7 +329,7 @@ Tests use **Camunda Process Test** (`camunda-process-test-spring`, successor of
 themselves drive both the happy path and the BPMN-error path.
 
 <a id="12-end-of-life-warning--migration"></a>
-## <span style="color:hsl(351,80%,58%)">12. 🏷️ End-of-life warning & migration</span>
+## <span style="color:hsl(351,80%,58%)">12. 🏷️ <a name="h-12-end-of-life-warning-migration"><img src="images/icons/heading/README/12-end-of-life-warning-migration.svg" height="36" align="middle" alt="End-of-life warning &amp; migration"></a></span>
 
 This repo pins **Camunda 7.24.0** — the final Community Edition release — on Spring Boot
 **3.5.16**, the newest Boot line 7.24 supports (no Boot 4). As of 2026 the **Camunda 7 Community
@@ -339,7 +340,7 @@ alternative embedded engine (Flowable, jBPM descendants). For a learning repo C7
 the fastest way to grasp BPMN semantics — the notation itself transfers 1:1 to Camunda 8.
 
 <a id="13-further-reading"></a>
-## <span style="color:hsl(128,80%,58%)">13. 📚 Further reading</span>
+## <span style="color:hsl(128,80%,58%)">13. 📚 <a name="h-13-further-reading"><img src="images/icons/heading/README/13-further-reading.svg" height="36" align="middle" alt="Further reading"></a></span>
 
 <ul>
 
