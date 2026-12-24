@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Starts an order-process instance on the Zeebe broker via the gRPC client.
- * The HTTP call returns as soon as the broker has recorded the instance --
- * the job workers then pick up the work asynchronously.
+ * Starts an instance of order-process on the Camunda 8 cluster.
+ * The HTTP call returns as soon as the cluster has recorded the instance;
+ * the job workers then do the work asynchronously.
  */
 @RestController
 @RequiredArgsConstructor
@@ -35,9 +35,7 @@ public class OrderController {
                 .newCreateInstanceCommand()
                 .bpmnProcessId("order-process")
                 .latestVersion()
-                .variables(Map.of(
-                        "orderId", order.orderId(),
-                        "amount", order.amount()))
+                .variables(order) // its fields become process variables; validate-order checks them
                 .send()
                 .join();
 

@@ -2,76 +2,81 @@
 
 <img src="image/camunda-logo.png" alt="Camunda" width="110"/>
 
-A Spring Boot project for learning the **Camunda 7 BPM platform**: an embedded BPMN 2.0
-workflow engine driving ~20 hand-built process models that exercise every major BPMN
-construct — tasks, gateways, events, subprocesses, listeners, async continuations and DMN
-decision tables.
+This project shows how to run a business process from a diagram. It has two parts:
+
+- **The main project** runs Camunda 7 inside a Spring Boot application, with 13 small processes. Each one shows a single element of the BPMN notation.
+- **`camunda-8/`** builds an order process for Camunda 8, where the engine is a separate server.
+
+Start with the first part. The notation is the same in both, and it's easier to learn with an engine that runs in your own application.
 
 ---
 
 <a id="table-of-contents"></a>
 ## <span style="color:hsl(141,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
-1. 🔀 [What is a workflow engine?](#1-what-is-a-workflow-engine)
-2. 🔀 [BPMN 2.0 in five minutes](#2-bpmn-20-in-five-minutes)
-3. 🔀 [Camunda 7 architecture](#3-camunda-7-architecture)
-4. 🔀 [Camunda 7 vs Camunda 8 (Zeebe)](#4-camunda-7-vs-camunda-8-zeebe)
-5. 🤖 [Process models in this repo](#5-process-models-in-this-repo)
-6. 🧵 [Java delegates, listeners & async continuations](#6-java-delegates-listeners--async-continuations)
-7. 🚀 [Running the project](#7-running-the-project)
-8. 🔀 [The Camunda webapps](#8-the-camunda-webapps)
-9. 🔹 [DMN decision tables](#9-dmn-decision-tables)
-10. ⚠️ [Best practices & gotchas](#10-best-practices--gotchas)
-11. 🚀 [Camunda 8 module](#11-camunda-8-module-camunda-8)
-12. 🏷️ [End-of-life warning & migration](#12-end-of-life-warning--migration)
-13. 📚 [Further reading](#13-further-reading)
+**The idea**
+
+1. ❗ [Why use a workflow engine?](#why-a-workflow-engine)
+2. 🔀 [How do you read a BPMN diagram?](#reading-bpmn)
+
+**Camunda 7**
+
+3. 🏗️ [How does Camunda 7 work?](#how-camunda-7-works)
+4. 🚀 [Running it](#running-it)
+5. 🗂️ [The processes in this project](#the-processes)
+6. 🧵 [How does a process call your code?](#calling-your-code)
+7. ⚠️ [What happens when a step fails?](#when-a-step-fails)
+8. ⏰ [How does a process wait?](#how-a-process-waits)
+9. 📦 [What belongs in process variables?](#process-variables)
+10. 📋 [Decision tables with DMN](#decision-tables)
+
+**Camunda 8**
+
+11. ☁️ [What is different in Camunda 8?](#what-is-different-in-camunda-8)
+12. 🛒 [The order process](#the-order-process)
+13. 🔁 [What happens when a worker fails?](#when-a-worker-fails)
+14. 🏷️ [Which version should you use?](#which-version)
+
+**Reference**
+
+15. 🧪 [Tests](#tests)
+16. ⚙️ [Configuration notes](#configuration-notes)
+17. ✅ [Before you use this in production](#before-production)
+18. 📚 [Further reading](#further-reading)
 
 ---
 
-<a id="1-what-is-a-workflow-engine"></a>
-## <span style="color:hsl(278,80%,58%)">1. 🔀 <a name="h-01-what-is-a-workflow-engine"><img src="images/icons/heading/README/01-what-is-a-workflow-engine.svg" height="36" align="middle" alt="What is a workflow engine?"></a></span>
+<a id="why-a-workflow-engine"></a>
+## <span style="color:hsl(278,80%,58%)">1. ❗ <a name="h-01-why-use-a-workflow-engine"><img src="images/icons/heading/README/01-why-use-a-workflow-engine.svg" height="36" align="middle" alt="Why use a workflow engine?"></a></span>
 
-Long-running business processes — a leave request, a loan approval, an order fulfilment —
-span hours to months, mix automated steps with human decisions, and must survive restarts.
-Encoding that as `if/else` + scheduled jobs + status columns scatters the process across the
-codebase where nobody can see it.
+Think of a request for leave. An employee applies, a program checks the balance, a manager approves, and HR approves too. The manager may take a week to answer. In the meantime the application is restarted twice.
 
-A **workflow engine** makes the process a first-class, executable artifact:
+You can program that with a status column, some `if` statements and a nightly job that sends reminders. It works, but nobody can *see* the process any more. It's spread over the code, and the question "where is this request, and why is it stuck?" needs a developer.
 
-<ul>
+A **workflow engine** turns it around. You draw the process as a diagram, and the engine executes the diagram:
 
-- the process is drawn as a **BPMN diagram** — the same picture business and engineering read
-- the engine **persists state** at every wait point (user task, timer, message) — a crash resumes exactly where it stopped
-- history of every step is recorded — audit for free
-- retries, timeouts, escalations, compensation are declarative diagram elements, not bespoke code
+- It remembers in a database where every request is, so a restart doesn't matter.
+- It waits, for people, messages or dates, without keeping a thread busy.
+- It records every step, so you can see later what happened.
+- It repeats failed steps, and shows an operator the ones that keep failing.
 
-</ul>
+It isn't worth it for a process that runs through in one request and never waits.
 
-```mermaid
-flowchart LR
-    A[BPMN model<br/>*.bpmn XML] -->|deployed| E[Camunda engine]
-    E -->|state at each wait point| DB[(MySQL)]
-    E -->|Java delegates| C[Your Spring beans]
-    H[Humans] -->|Tasklist UI / REST| E
-    O[Operators] -->|Cockpit UI| E
-```
+<a id="reading-bpmn"></a>
+## <span style="color:hsl(56,80%,50%)">2. 🔀 <a name="h-02-how-do-you-read-a-bpmn-diagram"><img src="images/icons/heading/README/02-how-do-you-read-a-bpmn-diagram.svg" height="36" align="middle" alt="How do you read a BPMN diagram?"></a></span>
 
-<a id="2-bpmn-20-in-five-minutes"></a>
-## <span style="color:hsl(56,80%,50%)">2. 🔀 <a name="h-02-bpmn-2-0-in-five-minutes"><img src="images/icons/heading/README/02-bpmn-2-0-in-five-minutes.svg" height="36" align="middle" alt="BPMN 2.0 in five minutes"></a></span>
+BPMN 2.0 is the standard notation for such diagrams. A `.bpmn` file is XML, and it holds both the picture and what the engine executes.
 
-BPMN 2.0 is an ISO-standard graphical notation **and** execution semantics — the XML behind
-the diagram is what the engine runs. Element families this repo covers:
+Imagine a token, like a piece in a board game. It appears at the start event, moves along the arrows, and disappears at the end event. The shapes say what happens to it:
 
-| Family                    | Elements                                                         | Meaning               |
-|---------------------------|------------------------------------------------------------------|-----------------------|
-| **Events** (circles)      | start, end, timer, message, signal, conditional, boundary, error | Something *happens*   |
-| **Tasks** (rounded boxes) | service, user, manual, script, business-rule, send/receive       | Work gets *done*      |
-| **Gateways** (diamonds)   | exclusive (XOR), parallel (AND), inclusive (OR), event-based     | Flow *decides*        |
-| **Subprocesses**          | embedded, call activity                                          | Composition & scoping |
-| **Flows**                 | sequence flow (+ condition expressions)                          | Ordering              |
+| Shape                 | What it does with the token                                | Examples                                            |
+|-----------------------|------------------------------------------------------------|-----------------------------------------------------|
+| Circle: **event**     | Something happens, or the token waits until it does        | start, end, timer, message, signal, condition, error |
+| Rounded box: **task** | Work is done                                               | service (code), user (a person), script, send, receive |
+| Diamond: **gateway**  | The path splits or joins                                   | exclusive, parallel, inclusive, event-based          |
+| Large box: **subprocess** | Several steps are grouped                              | a time limit for all of them together               |
 
-Most of them in one small process — a message start event, a weekly timer, a task, an exclusive
-gateway with two outgoing flows, a send task fed by a data object, and an end event:
+An event can also sit on the edge of a task. This **boundary event** says what to do if something happens *while* the task is running, for example "after 30 seconds, go this way instead".
 
 <p align="center">
   <img src="image/bpmn-process-normal-flow.svg" alt="BPMN process: message start event, timer event, task, exclusive gateway, send task with a data object input, end event" width="620"/>
@@ -79,152 +84,55 @@ gateway with two outgoing flows, a send task fed by a data object, and an end ev
 
 <p align="center"><sub>Diagram: <a href="https://commons.wikimedia.org/wiki/File:BPMN-AProcesswithNormalFlow.svg">BPMN-AProcesswithNormalFlow.svg</a>, Wikimedia Commons, public domain.</sub></p>
 
-Gateway semantics — the part everyone confuses:
+### <span style="color:hsl(120,70%,45%)">The four gateways</span>
+
+| Gateway         | Which paths are taken                       | When paths join again                 |
+|-----------------|---------------------------------------------|---------------------------------------|
+| **Exclusive**   | The first one whose condition is true       | Continues at once                     |
+| **Parallel**    | All, without conditions                     | Waits for all of them                 |
+| **Inclusive**   | Every one whose condition is true           | Waits for those that were taken       |
+| **Event-based** | The one whose event happens first           |                                       |
+
+If no condition is true, an exclusive or inclusive gateway fails with an error. Make sure that the conditions cover every case, or mark one path as the **default flow**, which is taken when nothing else fits. `inclusive-gateway.bpmn` has one.
+
+---
+
+<a id="how-camunda-7-works"></a>
+## <span style="color:hsl(193,80%,58%)">3. 🏗️ <a name="h-03-how-does-camunda-7-work"><img src="images/icons/heading/README/03-how-does-camunda-7-work.svg" height="36" align="middle" alt="How does Camunda 7 work?"></a></span>
+
+Camunda 7 is a library. The engine runs inside your application and keeps its data in your relational database, here MySQL.
 
 ```mermaid
 flowchart LR
-    subgraph "Exclusive XOR — exactly one path"
-        X{X} -->|cond A| XA[A]
-        X -->|else| XB[B]
+    U[People and other systems] -->|"REST API, web pages"| ENG
+    subgraph APP["Spring Boot application"]
+        ENG[Process engine] --> CODE["Your code<br/>tasks/*.java"]
+        JOB["Job executor<br/>background threads"] --> ENG
     end
-    subgraph "Parallel AND — all paths, join waits for all"
-        P{+} --> PA[A]
-        P --> PB[B]
-    end
-    subgraph "Inclusive OR — every true condition, join waits for the activated ones"
-        I{O} -->|cond A| IA[A]
-        I -->|cond B| IB[B]
-    end
+    ENG --> DB[("MySQL")]
 ```
 
-The **event-based gateway** is different again: it routes on *whichever event fires first*
-(e.g. reply message vs 10-minute timer) — a race, not a condition.
+- The **process engine** moves the tokens. It works only when somebody calls it: a request to start a process, or to complete a task.
+- The **job executor** takes care of everything that nobody calls for, such as timers. It looks into the database for work that is due.
+- The **database** has tables for running processes (`ACT_RU_*`) and for their history (`ACT_HI_*`).
 
-<a id="3-camunda-7-architecture"></a>
-## <span style="color:hsl(193,80%,58%)">3. 🔀 <a name="h-03-camunda-7-architecture"><img src="images/icons/heading/README/03-camunda-7-architecture.svg" height="36" align="middle" alt="Camunda 7 architecture"></a></span>
+The engine uses the same database transaction as your code. If your code saves something with the same data source, both are committed together or not at all. That is the big advantage of an engine inside the application, and Camunda 8 can't offer it.
 
-Camunda 7 is an **embedded engine**: it runs inside this Spring Boot app's JVM and stores
-all state in a relational database (MySQL here).
+Three web pages belong to it: **Cockpit** shows where each token is and what failed, **Tasklist** is for people who complete tasks, and **Admin** manages users.
 
-```mermaid
-flowchart TD
-    subgraph "Spring Boot app (this repo)"
-        REST[Camunda REST API<br/>/engine-rest] --> ENG
-        WEB[Webapps: Cockpit, Tasklist, Admin] --> ENG
-        ENG[Process engine] --> JE[Job executor<br/>async continuations, timers]
-        ENG --> DEL[JavaDelegate beans<br/>tasks/*.java]
-    end
-    ENG --> DB[(MySQL: runtime + history tables)]
-```
+<a id="running-it"></a>
+## <span style="color:hsl(23,80%,58%)">4. 🚀 <a name="h-04-running-it"><img src="images/icons/heading/README/04-running-it.svg" height="36" align="middle" alt="Running it"></a></span>
 
-Key pieces:
-
-<ul>
-
-- **Process engine** — interprets BPMN, advances tokens, writes runtime tables (`ACT_RU_*`) and history (`ACT_HI_*`)
-- **Job executor** — background thread pool that fires timers and `camunda:asyncBefore/asyncAfter` continuations; each job is a transaction boundary + retry unit (3 retries → *incident*)
-- **JavaDelegate** — your Spring bean invoked by a service task (`${beanName}` expression or class binding)
-- **Shared ACID transaction** — engine state and your business writes commit together; the property Camunda 8 gives up (see below)
-- **Spin plugin** (in this pom) — JSON/XML process-variable serialization
-
-</ul>
-
-<a id="4-camunda-7-vs-camunda-8-zeebe"></a>
-## <span style="color:hsl(331,80%,58%)">4. 🔀 <a name="h-04-camunda-7-vs-camunda-8-zeebe"><img src="images/icons/heading/README/04-camunda-7-vs-camunda-8-zeebe.svg" height="36" align="middle" alt="Camunda 7 vs Camunda 8 (Zeebe)"></a></span>
-
-([Pretius comparison](https://pretius.com/blog/camunda-7-vs-camunda-8), [Camunda docs: conceptual differences](https://docs.camunda.io/docs/guides/migrating-from-camunda-7/conceptual-differences/), [Altkom 2026 view](https://www.altkomsoftware.com/blog/camunda-7-vs-camunda-8-in-2026/))
-
-|                     | **Camunda 7** (this repo)                   | **Camunda 8**                                                                                                                      |
-|---------------------|---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Engine              | Embedded in your JVM (or shared app server) | **Zeebe** — distributed, cloud-native, runs on Kubernetes                                                                          |
-| State storage       | Relational DB (the scaling bottleneck)      | Event-sourced log on partitioned brokers (RocksDB + replication)                                                                   |
-| Business logic      | [`JavaDelegate`][JavaDelegate] in-process   | External **job workers** over gRPC — any language                                                                                  |
-| Transactions        | Shared ACID with your code                  | No shared transaction — eventual consistency, idempotent workers required                                                          |
-| Expressions         | JUEL (`${...}`), scripting                  | FEEL                                                                                                                               |
-| History/ops         | Cockpit on same DB                          | Exported to Elasticsearch → Operate, Optimize                                                                                      |
-| Scale               | Vertical + DB tuning                        | Horizontal by adding partitions ([Intuit case](https://camunda.com/blog/2024/08/scaling-workflow-engines-intuit-camunda-8-zeebe/)) |
-| Licence status 2026 | **Community edition EOL** — no patches      | Actively developed (8.x)                                                                                                           |
-
-The migration is not an upgrade — process models mostly carry over, but every delegate
-becomes a worker and every transactional assumption must be re-examined.
-
-<a id="5-process-models-in-this-repo"></a>
-## <span style="color:hsl(108,80%,58%)">5. 🤖 <a name="h-05-process-models-in-this-repo"><img src="images/icons/heading/README/05-process-models-in-this-repo.svg" height="36" align="middle" alt="Process models in this repo"></a></span>
-
-`src/main/resources/`:
-
-| BPMN file                      | Demonstrates                                                                         |
-|--------------------------------|--------------------------------------------------------------------------------------|
-| `process.bpmn`                 | Minimal start → service task → end                                                   |
-| `task-learning.bpmn`           | Task types: service, user, send, script (JUEL), business-rule (`check-adult.dmn`)    |
-| `manual-task-learning.bpmn`    | Manual tasks (documented-only steps)                                                 |
-| `exclusive-gateway.bpmn`       | XOR routing on condition expressions                                                 |
-| `parallel-gateway.bpmn`        | AND fork/join                                                                        |
-| `inclusive-gateway.bpmn`       | OR fork/join                                                                         |
-| `event-based-gateway.bpmn`     | First-event-wins routing                                                             |
-| `message-start-event.bpmn`     | Start a process by correlated message                                                |
-| `signal-start-event.bpmn`      | Broadcast signal starts                                                              |
-| `conditional-start.event.bpmn` | Condition-triggered start                                                            |
-| `subprocess-test.bpmn`         | Embedded subprocess scoping                                                          |
-| `asynchornous-test.bpmn`       | `asyncBefore` job-executor continuations                                             |
-| `leave-management.bpmn`        | End-to-end example: request → balance check (delegate) → manager, then HR user tasks |
-
-`src/test/resources/7.12-bpmn-dmn-files/` adds boundary events, error throw/catch,
-BPMN-in-BPMN (call activities), connectors, task listeners, incidents from failed
-expressions, and a DMN table (`Numbernature.dmn`).
-
-Leave-management flow (a straight line: the delegate only logs the balance, nothing branches on it yet):
-
-```mermaid
-flowchart LR
-    S(("Apply Leave")) --> B["Check-Leave Balance<br/>LeaveBalanceCheck (JavaDelegate)"]
-    B --> M[/"Manager Approval<br/>user task, assignee manager"/]
-    M --> H[/"HR Approval<br/>user task, assignee hr"/]
-    H --> E(("Completed"))
-```
-
-<a id="6-java-delegates-listeners--async-continuations"></a>
-## <span style="color:hsl(246,80%,58%)">6. 🧵 <a name="h-06-java-delegates-listeners-async-continuations"><img src="images/icons/heading/README/06-java-delegates-listeners-async-continuations.svg" height="36" align="middle" alt="Java delegates, listeners &amp; async continuations"></a></span>
-
-| Class                                                                | Role                                                   |
-|----------------------------------------------------------------------|--------------------------------------------------------|
-| `tasks/*.java` (`LeaveBalanceCheck`, `WelcomeTasks`, `Asyn*Task`, …) | [`JavaDelegate`][JavaDelegate]s bound to service tasks |
-| `listeners/SampleExecutionListener`                                  | Fires on flow-element start/end — cross-cutting hooks  |
-| `listeners/SampleTaskListener`                                       | Fires on user-task lifecycle (create/assign/complete)  |
-
-Async continuation is the pattern to internalize: marking a task `asyncBefore="true"` makes
-the engine **commit and hand the token to the job executor**. That decouples the HTTP thread
-from long work, creates a retry boundary, and is where incidents appear when retries are
-exhausted.
-
-<a id="7-running-the-project"></a>
-## <span style="color:hsl(23,80%,58%)">7. 🚀 <a name="h-07-running-the-project"><img src="images/icons/heading/README/07-running-the-project.svg" height="36" align="middle" alt="Running the project"></a></span>
-
-Prereqs: Java 27, Maven, MySQL on `localhost:3306` (`root`/`password` — the schema
-`camunda` auto-creates). `docker compose up -d mysql` starts one (MySQL 8.4).
-
-> MySQL defaults to `REPEATABLE_READ`; Camunda 7.20+ refuses to start on it (ENGINE-12019).
-> `application.yaml` sets Hikari's `transaction-isolation: TRANSACTION_READ_COMMITTED` —
-> don't "fix" it with `skipIsolationLevelCheck`.
+You need Java 27, Maven and Docker.
 
 ```bash
+docker compose up -d mysql
 mvn spring-boot:run
 ```
 
-> **Java 27.** The pom compiles with `release` 27 and the app runs on JDK 27, even though Camunda
-> 7.24 is only certified up to Java 21. The risky part is bytecode parsing: Spring 6.2 scans the
-> compiled classes with its own ASM fork, and a parser that rejects class files newer than it
-> knows would stop the app at startup. It doesn't: `ApplicationSmokeTest` boots the whole app
-> (engine, REST API, webapps) on JDK 27 in every build. It was also checked by hand against
-> MySQL 8.4: all 13 process models deploy, and the `leave-management` call below runs the delegate and
-> stops at *Manager Approval*. If a future JDK breaks this, lower `java.version` in `pom.xml`.
+The web pages are at <http://localhost:8080> (login `admin` / `admin`), and the REST API is at `http://localhost:8080/engine-rest`. All 13 processes are deployed when the application starts.
 
-| Thing                            | URL                                           |
-|----------------------------------|-----------------------------------------------|
-| Webapps (Cockpit/Tasklist/Admin) | http://localhost:8080 — login `admin`/`admin` |
-| REST API                         | http://localhost:8080/engine-rest             |
-
-Start a process instance via REST:
+Now start a request for leave:
 
 ```bash
 curl -s -X POST http://localhost:8080/engine-rest/process-definition/key/leave-management/start \
@@ -232,124 +140,329 @@ curl -s -X POST http://localhost:8080/engine-rest/process-definition/key/leave-m
   -d '{"variables":{"empName":{"value":"himansu"},"days":{"value":3,"type":"Integer"}}}'
 ```
 
-Tests: `mvn verify` (H2 only, no MySQL needed):
+```mermaid
+flowchart LR
+    S(("Apply Leave")) --> B["Check-Leave Balance<br/>LeaveBalanceCheck.java"]
+    B --> M["Manager Approval<br/>user task"]
+    M --> H["HR Approval<br/>user task"]
+    H --> E(("Completed"))
+```
 
-<ul>
+The first step runs immediately and logs a line. Then the process waits for the manager: you see it in Cockpit, and as a task in Tasklist. Restart the application if you like. The request will still be there.
 
-- `CamundaIntegrationTest` — engine-level BPMN test on the in-memory engine from `camunda.cfg.xml`: JUnit 5 with `camunda-bpm-junit5`, `camunda-bpm-assert` and the community process-test-coverage extension (report under `target/process-test-coverage/`)
-- `ApplicationSmokeTest` — boots the whole Spring Boot app on an in-memory H2 (`test` profile), checks that every model auto-deploys and walks `leave-management` through both user tasks
-- `BpmnClassReferencesTest` — fails the build when a `camunda:class` or a listener `class` in a model doesn't resolve. The engine itself only notices at runtime (ENGINE-09008), which is how four models once shipped pointing at a stale package
+The example is deliberately simple. The check only writes to the log, and the process has no gateway yet. So it also continues to HR if the manager says no. Adding an exclusive gateway after the approval is a good first exercise.
 
-</ul>
+<a id="the-processes"></a>
+## <span style="color:hsl(108,80%,58%)">5. 🗂️ <a name="h-05-the-processes-in-this-project"><img src="images/icons/heading/README/05-the-processes-in-this-project.svg" height="36" align="middle" alt="The processes in this project"></a></span>
 
-<a id="8-the-camunda-webapps"></a>
-## <span style="color:hsl(161,80%,58%)">8. 🔀 <a name="h-08-the-camunda-webapps"><img src="images/icons/heading/README/08-the-camunda-webapps.svg" height="36" align="middle" alt="The Camunda webapps"></a></span>
+They are in `src/main/resources`. Open them with the free [Camunda Modeler](https://camunda.com/download/modeler/).
 
-<ul>
+| File                           | Shows                                                                                          |
+|--------------------------------|------------------------------------------------------------------------------------------------|
+| `process.bpmn`                 | The smallest process: start, one user task, end                                                |
+| `leave-management.bpmn`        | Code first, then two people                                                                    |
+| `task-learning.bpmn`           | Most task types in a row, with listeners, input and output variables, and a time limit         |
+| `manual-task-learning.bpmn`    | A manual task. It only documents that somebody does something; the engine passes through       |
+| `exclusive-gateway.bpmn`       | One of three paths, depending on an age                                                        |
+| `parallel-gateway.bpmn`        | Three tasks at the same time                                                                   |
+| `inclusive-gateway.bpmn`       | One task, two tasks or none, depending on what is missing in an order                          |
+| `event-based-gateway.bpmn`     | The pizza arrives, or 60 seconds pass                                                          |
+| `message-start-event.bpmn`     | A message starts the process                                                                   |
+| `signal-start-event.bpmn`      | A signal starts it. A message goes to one receiver, a signal to everybody who listens          |
+| `conditional-start.event.bpmn` | A condition on a variable starts it                                                            |
+| `subprocess-test.bpmn`         | Cooking as a subprocess, which a dinner invitation interrupts                                  |
+| `asynchornous-test.bpmn`       | A step after which a background thread takes over                                              |
 
-- **Cockpit** — operations: live instances, where tokens sit, incidents, retries, variable inspection
-- **Tasklist** — human work: claim/complete user tasks with generated or embedded forms
-- **Admin** — users, groups, authorizations
+A few to try with the REST API:
 
-</ul>
+```bash
+API=http://localhost:8080/engine-rest
 
-Cockpit on the history tables is the killer feature of C7 for debugging: click any finished
-instance and see the exact path the token took.
+# starts conditional-start-event, because 20 >= 18
+curl -s -X POST $API/condition -H 'Content-Type: application/json' \
+  -d '{"variables":{"age":{"value":20,"type":"Long"}}}'
 
-<a id="9-dmn-decision-tables"></a>
-## <span style="color:hsl(298,80%,58%)">9. 🔹 <a name="h-09-dmn-decision-tables"><img src="images/icons/heading/README/09-dmn-decision-tables.svg" height="36" align="middle" alt="DMN decision tables"></a></span>
+# starts message-start-event
+curl -s -X POST $API/message -H 'Content-Type: application/json' -d '{"messageName":"userId"}'
 
-**DMN** is the companion standard to BPMN: decision tables evaluate business rules (hit
-policies, FEEL expressions) and are invoked from BPMN via a business-rule task. Rules change
-without redeploying diagrams — the classic "decision logic belongs to the business" separation.
+# starts every process that listens for this signal
+curl -s -X POST $API/signal -H 'Content-Type: application/json' -d '{"name":"user-verified"}'
+```
 
-<ul>
+More examples are in `src/test/resources/7.12-bpmn-dmn-files`: error and escalation events, a process that calls another one, connectors, and scripts in listeners. They were made for an older installation with extra plugins. Except for `testCaseSample.bpmn` they are there to read, and aren't deployed or tested.
 
-- `check-adult.dmn` (deployed with the app) — the decision behind the `adult-impl` business-rule task in `task-learning.bpmn`: `age >= 18` → `"adult"`, otherwise `"child"`, stored in `adult-or-child`
-- `Numbernature.dmn` (test resources) — a three-rule table (`0`, `>0`, `<0`) classifying a number
+<a id="calling-your-code"></a>
+## <span style="color:hsl(246,80%,58%)">6. 🧵 <a name="h-06-how-does-a-process-call-your-code"><img src="images/icons/heading/README/06-how-does-a-process-call-your-code.svg" height="36" align="middle" alt="How does a process call your code?"></a></span>
 
-</ul>
+A service task names a Java class, and the class implements [`JavaDelegate`][JavaDelegate]:
 
-The same model classifies the age twice, once with the script task before it. That script is
-JUEL (`${age >= 18 ? 'adult' : 'child'}`) because the JDK has had no built-in JavaScript engine
-since Nashorn was removed in Java 15: a `scriptFormat="js"` task fails at runtime unless GraalJS
-is on the classpath.
+```java
+public class FinalCheck implements JavaDelegate {
+    @Override
+    public void execute(DelegateExecution execution) {
+        System.out.println("Global Gender is: " + execution.getVariable("global-gender"));
+    }
+}
+```
 
-<a id="10-best-practices--gotchas"></a>
-## <span style="color:hsl(76,80%,58%)">10. ⚠️ <a name="h-10-best-practices-gotchas"><img src="images/icons/heading/README/10-best-practices-gotchas.svg" height="36" align="middle" alt="Best practices &amp; gotchas"></a></span>
+When `execute` returns, the token moves on. The classes are in `tasks/`.
 
-| Practice                                                  | Why                                                                                    |
-|-----------------------------------------------------------|----------------------------------------------------------------------------------------|
-| `historyTimeToLive` set (this repo: `P1D`)                | Mandatory since 7.20 for cleanup; unbounded history eats the DB                        |
-| Async boundaries before external calls                    | Retry + incident isolation instead of failing the user's HTTP request                  |
-| Expression-bound delegates (`${bean}`) over class binding | Spring-managed, mockable, no engine classloading surprises                             |
-| Correlate messages with business keys                     | `runtimeService.correlateMessage` needs uniqueness — business key beats variable scans |
-| Keep delegates idempotent                                 | Job retries re-execute them                                                            |
-| Version process definitions, never edit deployed XML      | Running instances stay on their version; new starts get the new one                    |
-| Don't put big payloads in process variables               | They serialize into the DB per step; store a reference instead                         |
+There are two ways to connect them. All processes here use `camunda:class` with the full class name, and the engine creates the object. The other way is `camunda:delegateExpression="${finalCheck}"`, which uses a Spring bean. In a real application the second one is better, because your code can then have its services injected. A wrong class name is only noticed when a token arrives there, which is why `BpmnClassReferencesTest` checks them all.
 
-<a id="11-camunda-8-module-camunda-8"></a>
-## <span style="color:hsl(213,80%,58%)">11. 🚀 <a name="h-11-camunda-8-module-camunda-8"><img src="images/icons/heading/README/11-camunda-8-module-camunda-8.svg" height="36" align="middle" alt="Camunda 8 module (camunda-8/)"></a></span>
+A **listener** runs code when something happens *around* a step, without appearing in the diagram. `SampleExecutionListener` is called when the token reaches the user task in `task-learning.bpmn`, and `SampleTaskListener` when somebody completes that task.
 
-A self-contained sibling project — separate `pom.xml`, own `mvn` lifecycle — so the C7 app
-above keeps building unmodified. Same order-approval idea, rebuilt on the Camunda 8
-architecture: no shared transaction, no embedded engine, business logic runs as external
-**job workers** talking to the Zeebe broker over gRPC.
+<a id="when-a-step-fails"></a>
+## <span style="color:hsl(351,80%,58%)">7. ⚠️ <a name="h-07-what-happens-when-a-step-fails"><img src="images/icons/heading/README/07-what-happens-when-a-step-fails.svg" height="36" align="middle" alt="What happens when a step fails?"></a></span>
+
+That depends on whether somebody is waiting for the answer.
+
+### <span style="color:hsl(30,80%,50%)">Without a background thread, everything is undone</span>
+
+When a user completes a task, the engine moves the token as far as it can: through the next service task, the one after it, and so on, until it has to wait. All that happens in the user's request and in one transaction. If the third step throws an exception, the transaction is rolled back. The user sees an error, and the process is back where it was, *before* the completed task.
+
+Your database is rolled back too, but the outside world isn't. If the first step sent an e-mail, the e-mail is gone, and it will be sent again next time.
+
+### <span style="color:hsl(170,80%,40%)">Save points</span>
+
+With `camunda:asyncBefore="true"` or `asyncAfter="true"` on a step you add a save point. The engine commits there and leaves the rest to the job executor. In `asynchornous-test.bpmn` it comes after the registration:
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant E as Engine
+    participant DB as Database
+    participant J as Job executor
+    U->>E: complete "Enter Age"
+    E->>E: Registration
+    E->>DB: commit, with a job for the rest
+    E-->>U: done
+    J->>DB: is there a job?
+    J->>E: run it
+    E->>E: Print the Age, Bye Message
+    E->>DB: commit
+```
+
+The user doesn't wait for the rest, and a failure there no longer undoes the user's work. Put a save point before every call to another system.
+
+### <span style="color:hsl(290,70%,60%)">Retries and incidents</span>
+
+If a job fails, the job executor tries it again. By default there are three attempts, one right after the other. When all have failed, the engine creates an **incident**. The token stays where it is, and the incident appears in Cockpit with the error message. Once you have fixed the cause, set the number of retries to 1 there, and the process continues.
+
+Three attempts within seconds don't help if the other system is down for ten minutes. `camunda:failedJobRetryTimeCycle` on the step sets something better: `R5/PT10M` means five attempts, ten minutes apart.
+
+Every retry runs your code again. So a delegate must be **idempotent**: running it twice must have the same result as running it once.
+
+### <span style="color:hsl(215,80%,58%)">A failure or a "no"?</span>
+
+Not every problem should be repeated. Distinguish two kinds:
+
+|                       | Technical failure                     | Business error                                             |
+|-----------------------|---------------------------------------|------------------------------------------------------------|
+| Example               | The payment service doesn't answer    | The card was refused                                       |
+| Does a retry help?    | Often                                 | No                                                         |
+| What your code throws | Any exception                         | `new BpmnError("CARD_REFUSED")`                            |
+| What happens          | Retries, then an incident             | The token takes the path of the matching error boundary event |
+
+**Watch out:** if no error event in the process catches a `BpmnError`, Camunda 7 only logs it and ends that path. The process looks finished, although nothing was done. The setting `enableExceptionsAfterUnhandledBpmnError` turns that into a real error.
+
+No process of the main project throws a `BpmnError`. You find one in the [Camunda 8 part](#the-order-process) and one in the example file `HandlingBoundaryEvent_2.bpmn`. In `HandlingBoundaryEvent_3.bpmn` an error end event does the same without code.
+
+<a id="how-a-process-waits"></a>
+## <span style="color:hsl(161,80%,45%)">8. ⏰ <a name="h-08-how-does-a-process-wait"><img src="images/icons/heading/README/08-how-does-a-process-wait.svg" height="36" align="middle" alt="How does a process wait?"></a></span>
+
+At a user task, a receive task or a catching event, the engine writes the state to the database and forgets about it. A thousand waiting processes cost a thousand rows, and no threads.
+
+`event-based-gateway.bpmn` shows the two usual ways to continue. After the order it waits for whichever comes first:
 
 ```mermaid
 flowchart LR
-    C["POST /api/orders<br/>(REST, :8081)"] -->|CamundaClient gRPC| B[Camunda 8.9 cluster<br/>:26500]
-    B -->|job stream| W1["@JobWorker<br/>validate-order"]
-    B -->|job stream| W2["@JobWorker<br/>charge-payment"]
-    W1 -->|complete / throw BPMN error| B
-    W2 -->|complete| B
+    O["order-pizza"] --> G{"event-based<br/>gateway"}
+    G -->|"message pizza-received"| EAT["eat-pizza"]
+    G -->|"60 seconds passed"| CALL["call-pizza-delivery"]
+    CALL --> D["delivered pizza"] --> EAT
 ```
 
-`order-process.bpmn` is hand-written with Zeebe extensions
-(`zeebe:taskDefinition type="validate-order"`, etc.) and auto-deployed on startup. Run it:
+- **A message** has to find the one process it is meant for. You send it with something that identifies the process, such as an order number that you gave it as **business key** at the start. If no process or more than one matches, you get an error.
+- **A timer** is a job with a due date. The job executor looks for due jobs at intervals, so a timer never fires early, but often some seconds late. When we tried it, the task appeared about 70 seconds after the order. Don't use timers where seconds count.
+
+Timers can say "after 60 seconds" (`PT60S`), "at this date", or "every minute", as in `timer-start-event.bpmn`. That one is only in the test resources, because it would start a new process every minute.
+
+<a id="process-variables"></a>
+## <span style="color:hsl(80,80%,42%)">9. 📦 <a name="h-09-what-belongs-in-process-variables"><img src="images/icons/heading/README/09-what-belongs-in-process-variables.svg" height="36" align="middle" alt="What belongs in process variables?"></a></span>
+
+Every process carries variables: `empName` and `days` in the request for leave, or what somebody typed into a form. Your code reads them with `getVariable`, and conditions use them as `${age >= 18}`.
+
+A variable normally belongs to the whole process. With an input mapping it exists for one step only. The send task in `task-learning.bpmn` has both: `local-gender` is visible only inside the task, and `global-gender` is passed on to the rest.
+
+Three rules avoid most trouble:
+
+- **Store references and not documents.** Variables are saved in the database, and every change also goes into the history. Keep the order number in the process and the order in its own table.
+- **Prefer simple types or JSON.** A serialized Java object can't be read any more after you change its class, and a process may live for months.
+- **A misspelled name isn't an error.** `getVariable("adress")` just returns null.
+
+<a id="decision-tables"></a>
+## <span style="color:hsl(298,80%,58%)">10. 📋 <a name="h-10-decision-tables-with-dmn"><img src="images/icons/heading/README/10-decision-tables-with-dmn.svg" height="36" align="middle" alt="Decision tables with DMN"></a></span>
+
+A gateway is fine for two or three conditions. For a price table with twenty rows it isn't. DMN is the sister standard of BPMN for this: rules are written as a table, and a business-rule task in the process asks it for the result.
+
+`check-adult.dmn` is the smallest possible one:
+
+| Age     | Adult or child |
+|---------|----------------|
+| `>= 18` | `"adult"`      |
+| `< 18`  | `"child"`      |
+
+The task `adult-impl` in `task-learning.bpmn` evaluates it and stores the answer in the variable `adult-or-child`. The table is deployed on its own, so a rule can change without touching the process.
+
+---
+
+<a id="what-is-different-in-camunda-8"></a>
+## <span style="color:hsl(331,80%,58%)">11. ☁️ <a name="h-11-what-is-different-in-camunda-8"><img src="images/icons/heading/README/11-what-is-different-in-camunda-8.svg" height="36" align="middle" alt="What is different in Camunda 8?"></a></span>
+
+Camunda 8 isn't a newer version of the same library. It has a different engine, called **Zeebe**, which runs as a server of its own. Your application is only a client:
+
+```mermaid
+flowchart LR
+    subgraph APP["Your application"]
+        W["job workers"]
+    end
+    subgraph C8["Camunda 8 cluster"]
+        Z["Zeebe engine"] --> S["Operate, Tasklist"]
+    end
+    W -->|"1. any work for me?"| Z
+    Z -->|"2. a job"| W
+    W -->|"3. done, or failed"| Z
+```
+
+The engine never calls your code. A service task only has a *type*, such as `charge-payment`. Your program asks the cluster for jobs of that type, does the work, and reports back. Such a program is called a **job worker**. Camunda 7 has the same idea as an option, called *external tasks*.
+
+|                  | Camunda 7                               | Camunda 8                                                      |
+|------------------|-----------------------------------------|----------------------------------------------------------------|
+| Engine           | A library in your application           | A cluster of servers                                           |
+| State            | Your relational database                | Its own replicated log, split into partitions                  |
+| Your code        | Called by the engine                    | Asks for work, in any language                                 |
+| Transaction      | Shared with your code                   | None shared, so workers must be idempotent                     |
+| Expressions      | JUEL: `${age >= 18}`                    | FEEL: `= age >= 18`                                            |
+| Growing          | A bigger database                       | More partitions ([example from Intuit](https://camunda.com/blog/2024/08/scaling-workflow-engines-intuit-camunda-8-zeebe/)) |
+| Watching it      | Cockpit                                 | Operate                                                        |
+
+<a id="the-order-process"></a>
+## <span style="color:hsl(213,80%,58%)">12. 🛒 <a name="h-12-the-order-process"><img src="images/icons/heading/README/12-the-order-process.svg" height="36" align="middle" alt="The order process"></a></span>
+
+`camunda-8/` is a separate Maven project with one process, `order-process.bpmn`:
+
+```mermaid
+flowchart LR
+    S(("Order received")) --> V["Validate order<br/>ValidateOrderWorker"]
+    V --> P["Charge payment<br/>ChargePaymentWorker"]
+    P --> E(("Order completed"))
+    V -.->|"error INVALID_ORDER"| R(("Order rejected"))
+```
 
 ```bash
-docker compose up -d camunda  # camunda/camunda:8.9.21 with H2 secondary storage (repo root)
+docker compose up -d camunda      # in the root folder
 cd camunda-8
-mvn spring-boot:run           # port 8081 — the C7 app owns 8080
+mvn spring-boot:run               # port 8081
+
 curl -s -X POST localhost:8081/api/orders -H 'Content-Type: application/json' \
   -d '{"orderId":"1","amount":99.50}'
 ```
 
-Stack (as of Sep 2026): Camunda **8.9.21** on Spring Boot **4.0.8** (the Boot line 8.9 is built
-on) via `camunda-spring-boot-starter`, compiled for Java 27 like the C7 app. 8.8 renamed the SDK: `ZeebeClient` → `CamundaClient`,
-`io.camunda.zeebe.spring.client.annotation.*` → `io.camunda.client.annotation.*`, and
-`camunda.client.zeebe.*` properties → `camunda.client.*`. Gotcha: Boot 4.0.8 pins httpclient5
-5.5.2, but the 8.9 client needs 5.6 (`NoSuchMethodError: disableContentCompression`), so the pom
-overrides `httpclient5.version`.
+The answer is `202 Accepted` with the key of the new process. At that moment the order is recorded, but the workers may not have started. Try it again with `"amount":-1` to see an order rejected.
 
-Tests use **Camunda Process Test** (`camunda-process-test-spring`, successor of
-`zeebe-process-test`): `@CamundaSpringProcessTest` boots the real app against a managed
-`camunda/camunda` container (Testcontainers — Docker required), so the Spring `@JobWorker`s
-themselves drive both the happy path and the BPMN-error path.
+The two workers show two styles:
 
-<a id="12-end-of-life-warning--migration"></a>
-## <span style="color:hsl(351,80%,58%)">12. 🏷️ <a name="h-12-end-of-life-warning-migration"><img src="images/icons/heading/README/12-end-of-life-warning-migration.svg" height="36" align="middle" alt="End-of-life warning &amp; migration"></a></span>
+- **`ChargePaymentWorker`** simply returns a map. The library reports the job as done, and the map's entries become process variables.
+- **`ValidateOrderWorker`** has `autoComplete = false` and reports the result itself. For an order without an id or a positive amount it reports the error `INVALID_ORDER`, and the boundary event leads to "Order rejected".
 
-This repo pins **Camunda 7.24.0** — the final Community Edition release — on Spring Boot
-**3.5.16**, the newest Boot line 7.24 supports (no Boot 4). As of 2026 the **Camunda 7 Community
-Edition is end-of-life** — no security patches or updates ([Altkom, 2026](https://www.altkomsoftware.com/blog/camunda-7-vs-camunda-8-in-2026/)).
-Options: commercial C7 extended support (until 2030), migrate to Camunda 8
-(re-platform: delegates → gRPC job workers, JUEL → FEEL, no shared transactions), or an
-alternative embedded engine (Flowable, jBPM descendants). For a learning repo C7 remains
-the fastest way to grasp BPMN semantics — the notation itself transfers 1:1 to Camunda 8.
+<a id="when-a-worker-fails"></a>
+## <span style="color:hsl(12,80%,58%)">13. 🔁 <a name="h-13-what-happens-when-a-worker-fails"><img src="images/icons/heading/README/13-what-happens-when-a-worker-fails.svg" height="36" align="middle" alt="What happens when a worker fails?"></a></span>
 
-<a id="13-further-reading"></a>
-## <span style="color:hsl(128,80%,58%)">13. 📚 <a name="h-13-further-reading"><img src="images/icons/heading/README/13-further-reading.svg" height="36" align="middle" alt="Further reading"></a></span>
+The difference from [section 7](#when-a-step-fails) is the same: a business error takes its own path, and any other exception is a technical failure. The job then counts one retry less and is offered again. After three attempts, the default, there is an incident, which you see in Operate. `retryBackoff` on `@JobWorker` sets a pause between the attempts; without it there is none.
 
-<ul>
+A distributed system adds one more case. The worker does its job, and then the answer is lost:
 
-- [Camunda 7 docs](https://docs.camunda.org/manual/7.24/) · [BPMN 2.0 reference](https://camunda.com/bpmn/reference/)
-- [Camunda 8 docs — migrating from 7](https://docs.camunda.io/docs/guides/migrating-from-camunda-7/conceptual-differences/)
-- [Camunda 7 vs 8 — Pretius](https://pretius.com/blog/camunda-7-vs-camunda-8) · [Altkom 2026](https://www.altkomsoftware.com/blog/camunda-7-vs-camunda-8-in-2026/) · [RST Software](https://www.rst.software/blog/camunda-7-vs-camunda-8---key-differences-and-considerations-before-migration)
-- [Scaling Zeebe at Intuit](https://camunda.com/blog/2024/08/scaling-workflow-engines-intuit-camunda-8-zeebe/)
+```mermaid
+sequenceDiagram
+    participant Z as Camunda 8
+    participant W as ChargePaymentWorker
+    participant P as Payment provider
+    Z->>W: job 4711
+    W->>P: charge, id "payment-4711"
+    P-->>W: charged
+    Note over W: crashes before reporting
+    Note over Z: no answer within 5 minutes
+    Z->>W: job 4711 again
+    W->>P: charge, id "payment-4711"
+    P-->>W: already charged
+    W->>Z: done
+```
 
-</ul>
+A job is reserved for a worker for a limited time, 5 minutes by default. Afterwards it is offered again, because the cluster can't know whether the worker is slow, or dead, or has finished. So jobs run *at least once*, and the customer must still pay only once.
+
+The solution is an id that stays the same on every attempt. The job key does. `ChargePaymentWorker` builds the payment id from it, and a payment provider that knows the id already doesn't charge again. (The provider is only imagined here: the worker just writes a log line.) A random id would look like a new payment each time.
+
+<a id="which-version"></a>
+## <span style="color:hsl(40,80%,50%)">14. 🏷️ <a name="h-14-which-version-should-you-use"><img src="images/icons/heading/README/14-which-version-should-you-use.svg" height="36" align="middle" alt="Which version should you use?"></a></span>
+
+The free Community Edition of Camunda 7 has reached its end of life. 7.24, used here, is the last release, and it gets no more security fixes (as of 2026). Companies can buy support for longer. So for something new, choose Camunda 8 or another engine that runs inside the application, such as Flowable. Check the licence too: running Camunda 8 yourself in production needs a paid one.
+
+Moving from 7 to 8 is a rebuild and not an upgrade. The diagrams mostly survive. But each delegate becomes a worker, each expression is rewritten in FEEL, and each place that relied on the shared transaction has to be thought through again.
+
+For learning, Camunda 7 is still useful, because there is nothing to operate, and the notation carries over.
+
+---
+
+<a id="tests"></a>
+## <span style="color:hsl(258,80%,60%)">15. 🧪 <a name="h-15-tests"><img src="images/icons/heading/README/15-tests.svg" height="36" align="middle" alt="Tests"></a></span>
+
+`mvn verify` in the root folder tests the Camunda 7 part with an in-memory database, without Docker:
+
+| Test                      | Checks                                                                                                             |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `ApplicationSmokeTest`    | The whole application starts, all models are deployed, and `leave-management` and `task-learning` run             |
+| `ProcessModelsTest`       | The gateways take the right paths, the conditional start works, and the async process continues in the background  |
+| `BpmnClassReferencesTest` | Every Java class named in a model exists                                                                           |
+| `CamundaIntegrationTest`  | How to test a model without Spring, with a coverage report in `target/process-test-coverage/`                      |
+
+Deploying a model doesn't check its conditions. An error in one shows up only when a token gets there, so test every path.
+
+`mvn verify` in `camunda-8/` needs Docker. **Camunda Process Test** starts a real cluster in a container, and the tests send orders through it: a good one, two invalid ones, and one that ends in an incident.
+
+<a id="configuration-notes"></a>
+## <span style="color:hsl(180,80%,40%)">16. ⚙️ <a name="h-16-configuration-notes"><img src="images/icons/heading/README/16-configuration-notes.svg" height="36" align="middle" alt="Configuration notes"></a></span>
+
+**Camunda 7**
+
+- **MySQL's isolation level.** MySQL uses `REPEATABLE_READ` by default, and Camunda refuses to start with it. `application.yaml` therefore sets `TRANSACTION_READ_COMMITTED`. Don't switch the check off instead.
+- **`historyTimeToLive: P1D`.** Camunda wants to know how long to keep the history of finished processes, and doesn't deploy a model without an answer. Here it's one day. In real use, ask who needs the history.
+- **Conditions are written in JUEL,** `${...}`. The JDK has had no JavaScript engine since version 15, so `language="js"` fails unless you add one, such as GraalJS.
+- **Versions.** Camunda 7.24.0 runs on Spring Boot 3.5.16, because it doesn't support Boot 4. It is certified only up to Java 21. This project runs it on Java 27, and `ApplicationSmokeTest` proves in every build that it starts. If a future JDK breaks it, lower `java.version` in `pom.xml`.
+
+**Camunda 8**
+
+- **Versions.** Camunda 8.9.21 with `camunda-spring-boot-starter` on Spring Boot 4.0.8 (as of Sep 2026). The client needs a newer `httpclient5` than Boot 4.0.8 brings, so the `pom.xml` sets it.
+- **Names changed in 8.8.** Older examples use `ZeebeClient` and `camunda.client.zeebe.*`. Now it's `CamundaClient` and `camunda.client.*`.
+- **REST or gRPC.** The client knows both addresses. It uses REST for everything that both can do, unless you set `camunda.client.prefer-rest-over-grpc=false`.
+- **The database of the container** is a small built-in H2 instead of Elasticsearch, and the API needs no login. That is only for learning.
+
+<a id="before-production"></a>
+## <span style="color:hsl(76,80%,45%)">17. ✅ <a name="h-17-before-you-use-this-in-production"><img src="images/icons/heading/README/17-before-you-use-this-in-production.svg" height="36" align="middle" alt="Before you use this in production"></a></span>
+
+- **Protect the REST API.** The web pages of Camunda 7 ask for a login, but `/engine-rest` doesn't. Anyone who can reach it can deploy a process with a script in it, and so run code on your server. Configure its authentication filter or Spring Security, and change `admin` / `admin`.
+- **Put a save point before every external call,** and set sensible pauses between the retries.
+- **Make every delegate and worker idempotent.**
+- **Watch the incidents.** An incident waits silently until somebody looks.
+- **Expect old versions to live on.** A running process keeps the version of the diagram it was started with. Only new ones use the new version. So the Java classes of the old diagram must stay until its last process has ended.
+
+<a id="further-reading"></a>
+## <span style="color:hsl(128,80%,45%)">18. 📚 <a name="h-18-further-reading"><img src="images/icons/heading/README/18-further-reading.svg" height="36" align="middle" alt="Further reading"></a></span>
+
+- [Camunda 7 manual](https://docs.camunda.org/manual/7.24/), above all [transactions in processes](https://docs.camunda.org/manual/7.24/user-guide/process-engine/transactions-in-processes/)
+- [BPMN 2.0 reference with pictures](https://camunda.com/bpmn/reference/)
+- [Camunda 8: differences from Camunda 7](https://docs.camunda.io/docs/guides/migrating-from-camunda-7/conceptual-differences/)
+- Comparisons: [Pretius](https://pretius.com/blog/camunda-7-vs-camunda-8), [Altkom 2026](https://www.altkomsoftware.com/blog/camunda-7-vs-camunda-8-in-2026/), [RST Software](https://www.rst.software/blog/camunda-7-vs-camunda-8---key-differences-and-considerations-before-migration)
+- [Wiki note: Camunda](https://github.com/himnay/learning/blob/main/learning-spring-camunda.md), with interview questions
 
 <!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
 

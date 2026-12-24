@@ -20,7 +20,6 @@ public class ValidateOrderWorker {
 
     private static final Logger log = LoggerFactory.getLogger(ValidateOrderWorker.class);
 
-    /** Validates order. */
     @JobWorker(type = "validate-order", autoComplete = false)
     public void validateOrder(final JobClient client, final ActivatedJob job) {
         final Map<String, Object> variables = job.getVariablesAsMap();
@@ -30,7 +29,8 @@ public class ValidateOrderWorker {
         log.info("[validate-order] job {} for order {} with amount {}", job.getKey(), orderId, amount);
 
         if (orderId == null || amount.doubleValue() <= 0) {
-            // BPMN error, not a technical failure: no retries, the process takes the error path
+            // a BPMN error, because retrying wouldn't help: the process takes the error path at once.
+            // Any exception thrown here would be a technical failure instead: retried, then an incident
             log.warn("[validate-order] rejecting order {}: invalid payload", orderId);
             client.newThrowErrorCommand(job.getKey())
                     .errorCode("INVALID_ORDER")

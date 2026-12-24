@@ -22,7 +22,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:sequenceFlow id="Flow_1a1a9qj" sourceRef="user-task-input" targetRef="Gateway_1o1cxhc" />
     <bpmn:sequenceFlow id="oldage" name="Old Age" sourceRef="Gateway_1o1cxhc" targetRef="old-age">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="js">age &gt; 50</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${age &gt; 50}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:userTask id="old-age" name="old-age">
       <bpmn:extensionElements>
@@ -34,10 +34,10 @@
       <bpmn:outgoing>Flow_10gqze7</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:sequenceFlow id="adult" name="Adult" sourceRef="Gateway_1o1cxhc" targetRef="adult-age">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="js">age &gt; 17 &amp;&amp; age &lt; 50</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${age &gt;= 18 &amp;&amp; age &lt;= 50}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="child" name="Child" sourceRef="Gateway_1o1cxhc" targetRef="child-age">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="js">age &lt; 18</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${age &lt; 18}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:userTask id="adult-age" name="adult-age">
       <bpmn:extensionElements>

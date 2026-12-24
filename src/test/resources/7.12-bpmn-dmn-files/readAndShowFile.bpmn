@@ -55,16 +55,16 @@ execution.setVariable("content", content);
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="url">https://lgi-dev-mattermost.herokuapp.com/api/v4/posts?access_token=otejkqx9778cj8a7c5bw9gmk6a</camunda:inputParameter>
+            <camunda:inputParameter name="url">http://localhost:8065/api/v4/posts</camunda:inputParameter>
             <camunda:inputParameter name="method">POST</camunda:inputParameter>
             <camunda:inputParameter name="headers">
               <camunda:map>
                 <camunda:entry key="Content-Type">application/json</camunda:entry>
-                <camunda:entry key="Authorization">Bearer ju5h8tnk6jfbupudz8wjunybph</camunda:entry>
+                <camunda:entry key="Authorization">Bearer YOUR_TOKEN</camunda:entry>
               </camunda:map>
             </camunda:inputParameter>
             <camunda:inputParameter name="payload">{
-  "channel_id": "9rcsrzbq8pfrxeb59bibk8ge7w",
+  "channel_id": "YOUR_CHANNEL_ID",
   "message":"${content}"
 }</camunda:inputParameter>
             <camunda:outputParameter name="mattermost_response">${response}</camunda:outputParameter>

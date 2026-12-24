@@ -10,7 +10,7 @@
       <bpmn:incoming>SequenceFlow_1bjqwqh</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="SequenceFlow_1bjqwqh" sourceRef="secondTask" targetRef="EndEvent_1tmu3nh" />
-    <bpmn:userTask id="firstTask" name="firstTask" camunda:assignee="teja143">
+    <bpmn:userTask id="firstTask" name="firstTask" camunda:assignee="demo">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="attribute1" label="attribute1" type="string" />
@@ -21,7 +21,7 @@
       <bpmn:incoming>SequenceFlow_1dfv2pi</bpmn:incoming>
       <bpmn:outgoing>SequenceFlow_08fcw9z</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:userTask id="secondTask" name="secondTask" camunda:assignee="tejas47">
+    <bpmn:userTask id="secondTask" name="secondTask" camunda:assignee="demo">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="attribute1" label="attribute1" type="string" />

@@ -4,7 +4,7 @@
     <bpmn:startEvent id="Event_0vh2c9a">
       <bpmn:outgoing>Flow_1oiv0dn</bpmn:outgoing>
       <bpmn:conditionalEventDefinition id="ConditionalEventDefinition_1h6k35j" camunda:variableName="age">
-        <bpmn:condition xsi:type="bpmn:tFormalExpression" language="js">age &gt;= 18</bpmn:condition>
+        <bpmn:condition xsi:type="bpmn:tFormalExpression">${age &gt;= 18}</bpmn:condition>
       </bpmn:conditionalEventDefinition>
     </bpmn:startEvent>
     <bpmn:sequenceFlow id="Flow_1oiv0dn" sourceRef="Event_0vh2c9a" targetRef="Activity_151zxow" />

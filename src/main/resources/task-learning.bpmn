@@ -56,7 +56,7 @@
       <bpmn:incoming>Flow_08c9i69</bpmn:incoming>
       <bpmn:outgoing>Flow_19wex2n</bpmn:outgoing>
     </bpmn:receiveTask>
-    <bpmn:boundaryEvent id="wait-event" name="waiting for 60 second" attachedToRef="receive-task">
+    <bpmn:boundaryEvent id="wait-event" name="waiting for 30 seconds" attachedToRef="receive-task">
       <bpmn:outgoing>Flow_1p1tiox</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerEventDefinition_1732vlo">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration>

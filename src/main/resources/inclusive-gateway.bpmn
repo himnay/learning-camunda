@@ -6,20 +6,23 @@
     </bpmn:startEvent>
     <bpmn:sequenceFlow id="Flow_1rlv6ye" sourceRef="StartEvent_1" targetRef="Activity_0n4vr2y" />
     <bpmn:sequenceFlow id="Flow_1fngoxz" sourceRef="Activity_0n4vr2y" targetRef="Gateway_0backvg" />
-    <bpmn:inclusiveGateway id="Gateway_0backvg">
+    <bpmn:inclusiveGateway id="Gateway_0backvg" default="nothing-missing">
       <bpmn:incoming>Flow_1fngoxz</bpmn:incoming>
       <bpmn:outgoing>payment-check</bpmn:outgoing>
       <bpmn:outgoing>orderReceived</bpmn:outgoing>
+      <bpmn:outgoing>nothing-missing</bpmn:outgoing>
     </bpmn:inclusiveGateway>
     <bpmn:sequenceFlow id="payment-check" name="payment-check" sourceRef="Gateway_0backvg" targetRef="cash-paid">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="js">payment == false</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${payment == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="orderReceived" name="orderReceived" sourceRef="Gateway_0backvg" targetRef="received-order">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="js">orderReceived == false</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${orderReceived == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="nothing-missing" name="nothing missing" sourceRef="Gateway_0backvg" targetRef="ticket-resolved" />
     <bpmn:sequenceFlow id="Flow_13ba485" sourceRef="cash-paid" targetRef="ticket-resolved" />
     <bpmn:inclusiveGateway id="ticket-resolved" name="ticket-resolved">
       <bpmn:incoming>Flow_13ba485</bpmn:incoming>
+      <bpmn:incoming>nothing-missing</bpmn:incoming>
       <bpmn:incoming>Flow_0kjgdtg</bpmn:incoming>
       <bpmn:outgoing>Flow_0zf760x</bpmn:outgoing>
     </bpmn:inclusiveGateway>
@@ -71,6 +74,13 @@
         <di:waypoint x="530" y="330" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="429" y="285" width="72" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="nothing-missing_di" bpmnElement="nothing-missing">
+        <di:waypoint x="475" y="220" />
+        <di:waypoint x="685" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="536" y="226" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_13ba485_di" bpmnElement="Flow_13ba485">

@@ -33,7 +33,7 @@
       <bpmn:extensionElements>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="to">tejapolisettys47@gmail.com</camunda:inputParameter>
+            <camunda:inputParameter name="to">customer@example.com</camunda:inputParameter>
             <camunda:inputParameter name="subject">Confirmation</camunda:inputParameter>
             <camunda:inputParameter name="text">pizza on the way</camunda:inputParameter>
           </camunda:inputOutput>

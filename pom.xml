@@ -19,7 +19,7 @@
 
   <properties>
     <!-- Camunda 7.24 is only certified up to Java 21, but Spring 6.2's ASM and the engine handle
-         release-27 bytecode: ApplicationSmokeTest boots the whole app on JDK 27 (README section 7) -->
+         release-27 bytecode: ApplicationSmokeTest boots the whole app on JDK 27 (README, "Configuration notes") -->
     <java.version>27</java.version>
     <camunda.version>7.24.0</camunda.version>
     <process-test-coverage.version>3.0.1</process-test-coverage.version>
