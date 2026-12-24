@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           java-version: '27'
-          distribution: 'temurin'
+          distribution: 'zulu'
           cache: maven
       - run: mvn -B verify
   build-c8:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           java-version: '27'
-          distribution: 'temurin'
+          distribution: 'zulu'
           cache: maven
       # Camunda Process Test starts a camunda/camunda container (Docker is available on ubuntu-latest)
       - run: mvn -B verify
