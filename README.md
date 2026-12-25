@@ -152,6 +152,22 @@ The first step runs immediately and logs a line. Then the process waits for the 
 
 The example is deliberately simple. The check only writes to the log, and the process has no gateway yet. So it also continues to HR if the manager says no. Adding an exclusive gateway after the approval is a good first exercise.
 
+<a id="logs-in-splunk"></a>
+### <span style="color:hsl(100,80%,45%)">Logs in Splunk</span>
+
+Every application writes its log to the console as text, and as JSON to its own file in the folder `logs`, for example `logs/learning-camunda.log`. Splunk can collect these files and make them searchable. The code doesn't know about Splunk.
+
+Splunk starts only when you accept its [General Terms](https://www.splunk.com/en_us/legal/splunk-general-terms.html). If you do, copy `.env.example` to `.env` and remove the `#` before the two settings. Then:
+
+```bash
+docker compose up -d splunk        # the first start takes a minute or two
+docker compose rm -sfv splunk      # stop it and delete what it has collected
+```
+
+Open http://localhost:8000 (`admin` / `observability`), choose "Search & Reporting" and search for `index=services`, or for one application with `index=services service=learning-camunda`. `index=services level=ERROR` shows only the errors.
+
+Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes there; in all other cases, start the applications in the main folder of the repo, or set `LOG_DIR`. All `learning-*` projects use port 8000 for Splunk, so run it for one project at a time. [learning-observability](https://github.com/himnay/learning-observability#9-logs-in-splunk) explains how it works, and how it is done in production.
+
 <a id="the-processes"></a>
 ## <span style="color:hsl(108,80%,58%)">5. 🗂️ <a name="h-05-the-processes-in-this-project"><img src="images/icons/heading/README/05-the-processes-in-this-project.svg" height="36" align="middle" alt="The processes in this project"></a></span>
 

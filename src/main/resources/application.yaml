@@ -16,3 +16,13 @@ camunda:
     generic-properties:
       properties:
         historyTimeToLive: P1D
+
+logging:
+  file:
+    name: ${LOG_DIR:logs}/learning-camunda.log
+  structured:
+    format:
+      file: logstash   # JSON in the file, for Splunk; the console keeps normal text
+    json:
+      add:
+        service: learning-camunda   # to search by application in Splunk
