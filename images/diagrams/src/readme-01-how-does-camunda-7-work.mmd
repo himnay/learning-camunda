@@ -1,0 +1,7 @@
+flowchart LR
+    U[People and other systems] -->|"REST API, web pages"| ENG
+    subgraph APP["Spring Boot application"]
+        ENG[Process engine] --> CODE["Your code<br/>tasks/*.java"]
+        JOB["Job executor<br/>background threads"] --> ENG
+    end
+    ENG --> DB[("MySQL")]

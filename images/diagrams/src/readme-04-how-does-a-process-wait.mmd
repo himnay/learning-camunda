@@ -1,0 +1,5 @@
+flowchart LR
+    O["order-pizza"] --> G{"event-based<br/>gateway"}
+    G -->|"message pizza-received"| EAT["eat-pizza"]
+    G -->|"60 seconds passed"| CALL["call-pizza-delivery"]
+    CALL --> D["delivered pizza"] --> EAT

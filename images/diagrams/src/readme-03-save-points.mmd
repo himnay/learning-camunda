@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant U as User
+    participant E as Engine
+    participant DB as Database
+    participant J as Job executor
+    U->>E: complete "Enter Age"
+    E->>E: Registration
+    E->>DB: commit, with a job for the rest
+    E-->>U: done
+    J->>DB: is there a job?
+    J->>E: run it
+    E->>E: Print the Age, Bye Message
+    E->>DB: commit

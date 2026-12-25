@@ -102,15 +102,7 @@ If no condition is true, an exclusive or inclusive gateway fails with an error. 
 
 Camunda 7 is a library. The engine runs inside your application and keeps its data in your relational database, here MySQL.
 
-```mermaid
-flowchart LR
-    U[People and other systems] -->|"REST API, web pages"| ENG
-    subgraph APP["Spring Boot application"]
-        ENG[Process engine] --> CODE["Your code<br/>tasks/*.java"]
-        JOB["Job executor<br/>background threads"] --> ENG
-    end
-    ENG --> DB[("MySQL")]
-```
+<img src="images/diagrams/readme-01-how-does-camunda-7-work.jpg" width="1000" alt="How does Camunda 7 work?">
 
 - The **process engine** moves the tokens. It works only when somebody calls it: a request to start a process, or to complete a task.
 - The **job executor** takes care of everything that nobody calls for, such as timers. It looks into the database for work that is due.
@@ -140,13 +132,7 @@ curl -s -X POST http://localhost:8080/engine-rest/process-definition/key/leave-m
   -d '{"variables":{"empName":{"value":"himansu"},"days":{"value":3,"type":"Integer"}}}'
 ```
 
-```mermaid
-flowchart LR
-    S(("Apply Leave")) --> B["Check-Leave Balance<br/>LeaveBalanceCheck.java"]
-    B --> M["Manager Approval<br/>user task"]
-    M --> H["HR Approval<br/>user task"]
-    H --> E(("Completed"))
-```
+<img src="images/diagrams/readme-02-running-it.jpg" width="1000" alt="Running it">
 
 The first step runs immediately and logs a line. Then the process waits for the manager: you see it in Cockpit, and as a task in Tasklist. Restart the application if you like. The request will still be there.
 
@@ -242,21 +228,7 @@ Your database is rolled back too, but the outside world isn't. If the first step
 
 With `camunda:asyncBefore="true"` or `asyncAfter="true"` on a step you add a save point. The engine commits there and leaves the rest to the job executor. In `asynchornous-test.bpmn` it comes after the registration:
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant E as Engine
-    participant DB as Database
-    participant J as Job executor
-    U->>E: complete "Enter Age"
-    E->>E: Registration
-    E->>DB: commit, with a job for the rest
-    E-->>U: done
-    J->>DB: is there a job?
-    J->>E: run it
-    E->>E: Print the Age, Bye Message
-    E->>DB: commit
-```
+<img src="images/diagrams/readme-03-save-points.jpg" width="1000" alt="Save points">
 
 The user doesn't wait for the rest, and a failure there no longer undoes the user's work. Put a save point before every call to another system.
 
@@ -290,13 +262,7 @@ At a user task, a receive task or a catching event, the engine writes the state 
 
 `event-based-gateway.bpmn` shows the two usual ways to continue. After the order it waits for whichever comes first:
 
-```mermaid
-flowchart LR
-    O["order-pizza"] --> G{"event-based<br/>gateway"}
-    G -->|"message pizza-received"| EAT["eat-pizza"]
-    G -->|"60 seconds passed"| CALL["call-pizza-delivery"]
-    CALL --> D["delivered pizza"] --> EAT
-```
+<img src="images/diagrams/readme-04-how-does-a-process-wait.jpg" width="1000" alt="How does a process wait?">
 
 - **A message** has to find the one process it is meant for. You send it with something that identifies the process, such as an order number that you gave it as **business key** at the start. If no process or more than one matches, you get an error.
 - **A timer** is a job with a due date. The job executor looks for due jobs at intervals, so a timer never fires early, but often some seconds late. When we tried it, the task appeared about 70 seconds after the order. Don't use timers where seconds count.
@@ -337,18 +303,7 @@ The task `adult-impl` in `task-learning.bpmn` evaluates it and stores the answer
 
 Camunda 8 isn't a newer version of the same library. It has a different engine, called **Zeebe**, which runs as a server of its own. Your application is only a client:
 
-```mermaid
-flowchart LR
-    subgraph APP["Your application"]
-        W["job workers"]
-    end
-    subgraph C8["Camunda 8 cluster"]
-        Z["Zeebe engine"] --> S["Operate, Tasklist"]
-    end
-    W -->|"1. any work for me?"| Z
-    Z -->|"2. a job"| W
-    W -->|"3. done, or failed"| Z
-```
+<img src="images/diagrams/readme-05-what-is-different-in-camunda-8.jpg" width="1000" alt="What is different in Camunda 8?">
 
 The engine never calls your code. A service task only has a *type*, such as `charge-payment`. Your program asks the cluster for jobs of that type, does the work, and reports back. Such a program is called a **job worker**. Camunda 7 has the same idea as an option, called *external tasks*.
 
@@ -367,13 +322,7 @@ The engine never calls your code. A service task only has a *type*, such as `cha
 
 `camunda-8/` is a separate Maven project with one process, `order-process.bpmn`:
 
-```mermaid
-flowchart LR
-    S(("Order received")) --> V["Validate order<br/>ValidateOrderWorker"]
-    V --> P["Charge payment<br/>ChargePaymentWorker"]
-    P --> E(("Order completed"))
-    V -.->|"error INVALID_ORDER"| R(("Order rejected"))
-```
+<img src="images/diagrams/readme-06-the-order-process.jpg" width="896" alt="The order process">
 
 ```bash
 docker compose up -d camunda      # in the root folder
@@ -398,21 +347,7 @@ The difference from [section 7](#when-a-step-fails) is the same: a business erro
 
 A distributed system adds one more case. The worker does its job, and then the answer is lost:
 
-```mermaid
-sequenceDiagram
-    participant Z as Camunda 8
-    participant W as ChargePaymentWorker
-    participant P as Payment provider
-    Z->>W: job 4711
-    W->>P: charge, id "payment-4711"
-    P-->>W: charged
-    Note over W: crashes before reporting
-    Note over Z: no answer within 5 minutes
-    Z->>W: job 4711 again
-    W->>P: charge, id "payment-4711"
-    P-->>W: already charged
-    W->>Z: done
-```
+<img src="images/diagrams/readme-07-what-happens-when-a-worker-fails.jpg" width="855" alt="What happens when a worker fails?">
 
 A job is reserved for a worker for a limited time, 5 minutes by default. Afterwards it is offered again, because the cluster can't know whether the worker is slow, or dead, or has finished. So jobs run *at least once*, and the customer must still pay only once.
 

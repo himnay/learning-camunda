@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant Z as Camunda 8
+    participant W as ChargePaymentWorker
+    participant P as Payment provider
+    Z->>W: job 4711
+    W->>P: charge, id "payment-4711"
+    P-->>W: charged
+    Note over W: crashes before reporting
+    Note over Z: no answer within 5 minutes
+    Z->>W: job 4711 again
+    W->>P: charge, id "payment-4711"
+    P-->>W: already charged
+    W->>Z: done
