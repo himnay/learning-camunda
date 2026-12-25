@@ -1,5 +1,5 @@
 flowchart LR
-    S(("Apply Leave")) --> B["Check-Leave Balance<br/>LeaveBalanceCheck.java"]
-    B --> M["Manager Approval<br/>user task"]
-    M --> H["HR Approval<br/>user task"]
-    H --> E(("Completed"))
+    S(("Apply Leave")) -->|"1"| B["Check-Leave Balance<br/>LeaveBalanceCheck.java"]
+    B -->|"2"| M["Manager Approval<br/>user task"]
+    M -->|"3"| H["HR Approval<br/>user task"]
+    H -->|"4"| E(("Completed"))

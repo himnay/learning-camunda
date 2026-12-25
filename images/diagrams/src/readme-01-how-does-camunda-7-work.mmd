@@ -1,7 +1,7 @@
-flowchart LR
-    U[People and other systems] -->|"REST API, web pages"| ENG
+flowchart TD
+    U[People and other systems] -->|"1. REST API, web pages"| ENG
     subgraph APP["Spring Boot application"]
-        ENG[Process engine] --> CODE["Your code<br/>tasks/*.java"]
-        JOB["Job executor<br/>background threads"] --> ENG
+        ENG[Process engine] -->|"2"| CODE["Your code<br/>tasks/*.java"]
+        JOB["Job executor<br/>background threads"] -->|"4"| ENG
     end
-    ENG --> DB[("MySQL")]
+    ENG -->|"3"| DB[("MySQL")]

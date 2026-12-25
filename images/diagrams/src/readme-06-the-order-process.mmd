@@ -1,5 +1,5 @@
 flowchart LR
-    S(("Order received")) --> V["Validate order<br/>ValidateOrderWorker"]
-    V --> P["Charge payment<br/>ChargePaymentWorker"]
-    P --> E(("Order completed"))
-    V -.->|"error INVALID_ORDER"| R(("Order rejected"))
+    S(("Order received")) -->|"1"| V["Validate order<br/>ValidateOrderWorker"]
+    V -->|"2"| P["Charge payment<br/>ChargePaymentWorker"]
+    P -->|"3"| E(("Order completed"))
+    V -.->|"2. error INVALID_ORDER"| R(("Order rejected"))

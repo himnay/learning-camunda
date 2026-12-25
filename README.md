@@ -102,7 +102,7 @@ If no condition is true, an exclusive or inclusive gateway fails with an error. 
 
 Camunda 7 is a library. The engine runs inside your application and keeps its data in your relational database, here MySQL.
 
-<img src="images/diagrams/readme-01-how-does-camunda-7-work.jpg" width="1000" alt="How does Camunda 7 work?">
+<img src="images/diagrams/readme-01-how-does-camunda-7-work.jpg" width="402" alt="How does Camunda 7 work?">
 
 - The **process engine** moves the tokens. It works only when somebody calls it: a request to start a process, or to complete a task.
 - The **job executor** takes care of everything that nobody calls for, such as timers. It looks into the database for work that is due.
@@ -262,7 +262,7 @@ At a user task, a receive task or a catching event, the engine writes the state 
 
 `event-based-gateway.bpmn` shows the two usual ways to continue. After the order it waits for whichever comes first:
 
-<img src="images/diagrams/readme-04-how-does-a-process-wait.jpg" width="1000" alt="How does a process wait?">
+<img src="images/diagrams/readme-04-how-does-a-process-wait.jpg" width="383" alt="How does a process wait?">
 
 - **A message** has to find the one process it is meant for. You send it with something that identifies the process, such as an order number that you gave it as **business key** at the start. If no process or more than one matches, you get an error.
 - **A timer** is a job with a due date. The job executor looks for due jobs at intervals, so a timer never fires early, but often some seconds late. When we tried it, the task appeared about 70 seconds after the order. Don't use timers where seconds count.
@@ -322,7 +322,7 @@ The engine never calls your code. A service task only has a *type*, such as `cha
 
 `camunda-8/` is a separate Maven project with one process, `order-process.bpmn`:
 
-<img src="images/diagrams/readme-06-the-order-process.jpg" width="896" alt="The order process">
+<img src="images/diagrams/readme-06-the-order-process.jpg" width="1000" alt="The order process">
 
 ```bash
 docker compose up -d camunda      # in the root folder
