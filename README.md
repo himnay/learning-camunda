@@ -69,12 +69,19 @@ BPMN 2.0 is the standard notation for such diagrams. A `.bpmn` file is XML, and 
 
 Imagine a token, like a piece in a board game. It appears at the start event, moves along the arrows, and disappears at the end event. The shapes say what happens to it:
 
+<img src="images/tables/README/how-do-you-read-a-bpmn-diagram.webp" width="700" alt="Table: How do you read a BPMN diagram? (Circle: event, Rounded box: task, Diamond: gateway, Large box: subprocess)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: How do you read a BPMN diagram? -->
 | Shape                 | What it does with the token                                | Examples                                            |
 |-----------------------|------------------------------------------------------------|-----------------------------------------------------|
 | Circle: **event**     | Something happens, or the token waits until it does        | start, end, timer, message, signal, condition, error |
 | Rounded box: **task** | Work is done                                               | service (code), user (a person), script, send, receive |
 | Diamond: **gateway**  | The path splits or joins                                   | exclusive, parallel, inclusive, event-based          |
 | Large box: **subprocess** | Several steps are grouped                              | a time limit for all of them together               |
+
+</details>
 
 An event can also sit on the edge of a task. This **boundary event** says what to do if something happens *while* the task is running, for example "after 30 seconds, go this way instead".
 
@@ -86,12 +93,19 @@ An event can also sit on the edge of a task. This **boundary event** says what t
 
 ### <span style="color:hsl(120,70%,45%)">The four gateways</span>
 
+<img src="images/tables/README/the-four-gateways.webp" width="700" alt="Table: The four gateways (Exclusive, Parallel, Inclusive, Event-based)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The four gateways -->
 | Gateway         | Which paths are taken                       | When paths join again                 |
 |-----------------|---------------------------------------------|---------------------------------------|
 | **Exclusive**   | The first one whose condition is true       | Continues at once                     |
 | **Parallel**    | All, without conditions                     | Waits for all of them                 |
 | **Inclusive**   | Every one whose condition is true           | Waits for those that were taken       |
 | **Event-based** | The one whose event happens first           |                                       |
+
+</details>
 
 If no condition is true, an exclusive or inclusive gateway fails with an error. Make sure that the conditions cover every case, or mark one path as the **default flow**, which is taken when nothing else fits. `inclusive-gateway.bpmn` has one.
 
@@ -159,6 +173,11 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 
 They are in `src/main/resources`. Open them with the free [Camunda Modeler](https://camunda.com/download/modeler/).
 
+<img src="images/tables/README/the-processes-in-this-project.webp" width="860" alt="Table: The processes in this project (process.bpmn, leave-management.bpmn, task-learning.bpmn, manual-task-learning.bpmn, exclusive-gateway.bpmn, parallel-gateway.bpmn, inclusive-gateway.bpmn, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The processes in this project -->
 | File                           | Shows                                                                                          |
 |--------------------------------|------------------------------------------------------------------------------------------------|
 | `process.bpmn`                 | The smallest process: start, one user task, end                                                |
@@ -174,6 +193,8 @@ They are in `src/main/resources`. Open them with the free [Camunda Modeler](http
 | `conditional-start.event.bpmn` | A condition on a variable starts it                                                            |
 | `subprocess-test.bpmn`         | Cooking as a subprocess, which a dinner invitation interrupts                                  |
 | `asynchornous-test.bpmn`       | A step after which a background thread takes over                                              |
+
+</details>
 
 A few to try with the REST API:
 
@@ -244,12 +265,19 @@ Every retry runs your code again. So a delegate must be **idempotent**: running 
 
 Not every problem should be repeated. Distinguish two kinds:
 
+<img src="images/tables/README/not-every-problem-should-be-repeated-distinguish-t.webp" width="700" alt="Table: Two kinds of problems: which should be repeated? (Example, Does a retry help?, What your code throws, What happens)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Two kinds of problems: which should be repeated? -->
 |                       | Technical failure                     | Business error                                             |
 |-----------------------|---------------------------------------|------------------------------------------------------------|
 | Example               | The payment service doesn't answer    | The card was refused                                       |
 | Does a retry help?    | Often                                 | No                                                         |
 | What your code throws | Any exception                         | `new BpmnError("CARD_REFUSED")`                            |
 | What happens          | Retries, then an incident             | The token takes the path of the matching error boundary event |
+
+</details>
 
 **Watch out:** if no error event in the process catches a `BpmnError`, Camunda 7 only logs it and ends that path. The process looks finished, although nothing was done. The setting `enableExceptionsAfterUnhandledBpmnError` turns that into a real error.
 
@@ -289,10 +317,17 @@ A gateway is fine for two or three conditions. For a price table with twenty row
 
 `check-adult.dmn` is the smallest possible one:
 
+<img src="images/tables/README/check-adult-dmn-is-the-smallest-possible-one.webp" width="700" alt="Table: The smallest decision table: check-adult.dmn (&gt;= 18, &lt; 18)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The smallest decision table: check-adult.dmn -->
 | Age     | Adult or child |
 |---------|----------------|
 | `>= 18` | `"adult"`      |
 | `< 18`  | `"child"`      |
+
+</details>
 
 The task `adult-impl` in `task-learning.bpmn` evaluates it and stores the answer in the variable `adult-or-child`. The table is deployed on its own, so a rule can change without touching the process.
 
@@ -307,6 +342,11 @@ Camunda 8 isn't a newer version of the same library. It has a different engine, 
 
 The engine never calls your code. A service task only has a *type*, such as `charge-payment`. Your program asks the cluster for jobs of that type, does the work, and reports back. Such a program is called a **job worker**. Camunda 7 has the same idea as an option, called *external tasks*.
 
+<img src="images/tables/README/what-is-different-in-camunda-8.webp" width="700" alt="Table: What is different in Camunda 8? (Engine, State, Your code, Transaction, Expressions, Growing, Watching it)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What is different in Camunda 8? -->
 |                  | Camunda 7                               | Camunda 8                                                      |
 |------------------|-----------------------------------------|----------------------------------------------------------------|
 | Engine           | A library in your application           | A cluster of servers                                           |
@@ -316,6 +356,8 @@ The engine never calls your code. A service task only has a *type*, such as `cha
 | Expressions      | JUEL: `${age >= 18}`                    | FEEL: `= age >= 18`                                            |
 | Growing          | A bigger database                       | More partitions ([example from Intuit](https://camunda.com/blog/2024/08/scaling-workflow-engines-intuit-camunda-8-zeebe/)) |
 | Watching it      | Cockpit                                 | Operate                                                        |
+
+</details>
 
 <a id="the-order-process"></a>
 ## <span style="color:hsl(213,80%,58%)">12. 🛒 <a name="h-12-the-order-process"><img src="images/icons/heading/README/12-the-order-process.svg" height="36" align="middle" alt="The order process"></a></span>
@@ -369,12 +411,19 @@ For learning, Camunda 7 is still useful, because there is nothing to operate, an
 
 `mvn verify` in the root folder tests the Camunda 7 part with an in-memory database, without Docker:
 
+<img src="images/tables/README/tests.webp" width="700" alt="Table: Tests (ApplicationSmokeTest, ProcessModelsTest, BpmnClassReferencesTest, CamundaIntegrationTest)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Tests -->
 | Test                      | Checks                                                                                                             |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------|
 | `ApplicationSmokeTest`    | The whole application starts, all models are deployed, and `leave-management` and `task-learning` run             |
 | `ProcessModelsTest`       | The gateways take the right paths, the conditional start works, and the async process continues in the background  |
 | `BpmnClassReferencesTest` | Every Java class named in a model exists                                                                           |
 | `CamundaIntegrationTest`  | How to test a model without Spring, with a coverage report in `target/process-test-coverage/`                      |
+
+</details>
 
 Deploying a model doesn't check its conditions. An error in one shows up only when a token gets there, so test every path.
 
